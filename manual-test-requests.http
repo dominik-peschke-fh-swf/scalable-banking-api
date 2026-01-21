@@ -1,0 +1,56 @@
+### Global Variables
+@host = http://localhost
+@port = 8080
+@baseUrl = {{host}}:{{port}}
+
+### 1. Auth Service: Prüfe Login
+# Erwartet: 200 OK und admin
+GET {{baseUrl}}/api/auth/me
+Authorization: Basic admin admin
+Accept: */*
+
+### 2. Account Service: Meine Konten auflisten
+# Zeigt alle Konten des eingeloggten Users (admin)
+# Erwartet: 200 OK, JSON Array mit Konten
+GET {{baseUrl}}/api/accounts
+Authorization: Basic admin admin
+Accept: application/json
+
+### 3. Transfer Service: Überweisen
+# Überweist 50.00 von Konto 01 (admin) auf Konto 03 (user)
+# Erwartet: 200 OK, JSON mit Transaktionsdetails
+POST {{baseUrl}}/api/transfers
+Authorization: Basic admin admin
+Content-Type: application/json
+
+{
+  "fromIban": "DE00123456780000000001",
+  "toIban": "DE00123456780000000003",
+  "amount": 50.00,
+  "reference": "Test Überweisung per HTTP Request"
+}
+
+### 3.1 Reverted Transfer Service: Überweisen
+POST {{baseUrl}}/api/transfers
+Authorization: Basic user user
+Content-Type: application/json
+
+{
+  "fromIban": "DE00123456780000000003",
+  "toIban": "DE00123456780000000001",
+  "amount": 50.00,
+  "reference": "Test Überweisung per HTTP Request"
+}
+
+### 4. Account Service: Meine Umsätze anzeigen
+# Zeigt die letzten Transaktionen für admin
+# Erwartet: 200 OK, Liste enthält die eben getätigte Überweisung
+GET {{baseUrl}}/api/accounts/transactions
+Authorization: Basic admin admin
+Accept: application/json
+
+### 5. Test: Login als 'user' und Kontostand prüfen
+# Erwartet: 200 OK, user sollte nun anderen Kontostand haben
+GET {{baseUrl}}/api/accounts
+Authorization: Basic user user
+Accept: application/json
