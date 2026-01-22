@@ -12,6 +12,10 @@ Write-Host ">>> Creating Cluster..."
 k3d cluster delete banking-cluster 2>$null
 k3d cluster create banking-cluster --port "8080:80@loadbalancer" --agents 2
 
+Write-Host ">>> Fixing kubeconfig for eduroam/restricted networks..."
+$port = (docker ps --filter "name=k3d-banking-cluster-serverlb" --format "{{.Ports}}" | Select-String -Pattern '0\.0\.0\.0:(\d+)->6443' | ForEach-Object { $_.Matches.Groups[1].Value })
+kubectl config set-cluster k3d-banking-cluster --server=https://127.0.0.1:$port
+
 Write-Host ">>> Importing Images..."
 k3d image import banking-auth-service:latest -c banking-cluster
 k3d image import banking-account-service:latest -c banking-cluster
@@ -32,7 +36,7 @@ kubectl apply -f k8s/ingress.yaml
 kubectl apply -f k8s/monitoring/
 
 Write-Host ">>> Waiting for Database..."
-kubectl wait --namespace banking --for=condition=ready pod --selector=app=postgres --timeout=90s
+kubectl wait --namespace banking --for=condition=ready pod --selector=app=postgres --timeout=180s
 
 Write-Host ">>> Done."
 Write-Host "App: http://localhost:8080"
